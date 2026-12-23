@@ -1,0 +1,26 @@
+
+# JoyAI requires its own CUDA-enabled environment.
+# This file is a deployment placeholder, not a completed GPU image.
+
+FROM nvidia/cuda:12.8.1-devel-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-venv \
+    git \
+    git-lfs \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+# Official JoyAI source and its pinned dependencies
+# will be installed in the dedicated model build stage.
+EXPOSE 8080
+
+CMD ["bash"]
