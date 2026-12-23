@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Model weights — never upload these to GitHub
+*.pth
+*.pt
+*.safetensors
+*.onnx
+*.ckpt
+
+# GPU and model caches
+cache/
+.cache/
+torchinductor/
+triton/
+deploy/deps/
+checkpoints/
+
+# Temporary files
+*.log
+*.tmp
