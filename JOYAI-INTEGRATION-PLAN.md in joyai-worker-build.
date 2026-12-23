@@ -1,0 +1,60 @@
+# Epic Yo — JoyAI Integration Plan
+
+## Engine
+JoyAI-Video-Edit 1.1
+
+Official source:
+https://github.com/jd-opensource/JoyAI-Video-Edit
+
+## Integration approach
+
+Use the official JoyAI streaming server.
+Do not recreate its inference pipeline.
+
+Official server:
+deploy/xvideo/serving/serve_joyomni_streaming.py
+
+Official launcher:
+deploy/run_server.sh
+
+WebSocket endpoint:
+/ws
+
+Default port:
+8080
+
+## Epic Yo requirements
+
+1. Accept authenticated Epic Yo sessions.
+2. Receive live camera frames.
+3. Accept an uploaded reference image.
+4. Pass the user's transformation instruction to JoyAI.
+5. Preserve source motion and expressions.
+6. Return transformed frames to Epic Yo.
+7. Handle dropped connections and reconnects.
+8. Report actual inference and connection status.
+9. Never report success when inference has failed.
+
+## Model configuration
+
+Use JoyAI-Video-Edit-1.1 weights.
+
+Use GPU-specific official configurations.
+Do not assume every 48GB GPU is compatible.
+
+## Acceptance tests
+
+- Male-to-female reference transformation.
+- Female-to-male reference transformation.
+- Hair and skin consistency.
+- Mouth and teeth during speech.
+- Head movement and expressions.
+- Hand movement near the face.
+- Long-stream identity consistency.
+- Latency and GPU memory measurement.
+
+## Safety
+
+Keep all work in this repository.
+Do not modify the existing Epic Yo recovery branch or deployment.
+Do not rent or deploy a GPU without explicit approval.
