@@ -1,32 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Download only the checkpoints required by the Epic Yo JoyAI worker.
-# Qwen prompt-enhancement weights are intentionally omitted because this
-# worker runs with JOYOMNI_PE_BACKEND=none.
-ROOT="${JOYOMNI_CKPT_ROOT:-/models}"
-mkdir -p "$ROOT"
-
-# The required DiT + VAE + MiMo files are large. Refuse to start when the
-# persistent volume is clearly undersized, avoiding a predictable partial fill.
-AVAILABLE_KIB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
-REQUIRED_KIB="$((60 * 1024 * 1024))"
-if [[ -z "$AVAILABLE_KIB" || "$AVAILABLE_KIB" -lt "$REQUIRED_KIB" ]]; then
-  echo "ERROR: at least 60 GiB free is required on the model volume." >&2
-  df -h "$ROOT" >&2
-  exit 2
-fi
+# Global Volumes are object-backed: download with normal filesystem semantics
+# to the container's temporary disk, then copy completed files to the volume.
+ROOT="${JOYOMNI_CKPT_ROOT:-/workspace/models}"
+CACHE="${JOYOMNI_HF_CACHE:-/tmp/joyai-hf-cache}"
+mkdir -p "$ROOT" "$CACHE"
 
 python -m pip install --no-cache-dir --upgrade "huggingface_hub[hf_xet]"
 
-hf download jdopensource/JoyAI-Video-Edit \
+DIT_SNAPSHOT="$(hf download jdopensource/JoyAI-Video-Edit \
   --repo-type model \
-  --local-dir "$ROOT/JoyAI-Video-Edit" \
-  --include "dit/joyai_video_edit_dit_1101_face++.pth" "vae/*"
+  --cache-dir "$CACHE" \
+  --include "dit/joyai_video_edit_dit_1101_face++.pth" "vae/*")"
 
-hf download XiaomiMiMo/MiMo-VL-7B-RL-2508 \
+MIMO_SNAPSHOT="$(hf download XiaomiMiMo/MiMo-VL-7B-RL-2508 \
   --repo-type model \
-  --local-dir "$ROOT/MiMo-VL-7B-RL-2508"
+  --cache-dir "$CACHE")"
+
+# Copy complete files (not HF cache symlinks) onto the Global Volume.
+mkdir -p "$ROOT/JoyAI-Video-Edit/dit" "$ROOT/JoyAI-Video-Edit/vae" "$ROOT/MiMo-VL-7B-RL-2508"
+cp --reflink=never "$DIT_SNAPSHOT/dit/joyai_video_edit_dit_1101_face++.pth" \
+  "$ROOT/JoyAI-Video-Edit/dit/joyai_video_edit_dit_1101_face++.pth"
+cp --reflink=never "$DIT_SNAPSHOT/vae/"* "$ROOT/JoyAI-Video-Edit/vae/"
+cp -rL "$MIMO_SNAPSHOT/." "$ROOT/MiMo-VL-7B-RL-2508/"
 
 required=(
   "$ROOT/JoyAI-Video-Edit/dit/joyai_video_edit_dit_1101_face++.pth"
@@ -47,5 +44,5 @@ if ! find "$ROOT/MiMo-VL-7B-RL-2508" -maxdepth 1 -type f \
   exit 1
 fi
 
-echo "JoyAI checkpoints downloaded and basic file checks passed."
+echo "JoyAI checkpoints copied to the Global Volume and basic file checks passed."
 du -sh "$ROOT/JoyAI-Video-Edit" "$ROOT/MiMo-VL-7B-RL-2508"
