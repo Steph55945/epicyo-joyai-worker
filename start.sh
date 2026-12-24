@@ -11,6 +11,7 @@ export JOYOMNI_FP8_TXT=0
 export JOYOMNI_FA4_ATTN="${JOYOMNI_FA4_ATTN:-0}"
 export JOYOMNI_SAGE_ATTN="${JOYOMNI_SAGE_ATTN:-0}"
 export JOYOMNI_CONDA_ENV=joyai-video-edit
+export JOYOMNI_CONDA_SH=/opt/conda/etc/profile.d/conda.sh
 export PYTHONUNBUFFERED=1
 
 DIT="${JOYOMNI_DIT_CKPT:-$JOYOMNI_CKPT_ROOT/JoyAI-Video-Edit/dit/joyai_video_edit_dit_1101_face++.pth}"
@@ -31,4 +32,4 @@ fi
 echo "Starting official JoyAI streaming server."
 echo "Checkpoint root: $JOYOMNI_CKPT_ROOT"
 echo "Resolution/FPS: ${JOYOMNI_WIDTH:-840}x${JOYOMNI_HEIGHT:-480} @ ${JOYOMNI_FPS:-24}"
-exec /opt/conda/bin/conda run --no-capture-output -n joyai-video-edit bash ./run_server.sh
+exec bash ./run_server.sh
