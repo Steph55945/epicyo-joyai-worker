@@ -39,11 +39,12 @@ RUN conda create -y -n joyai-video-edit python=3.10 pip setuptools wheel \
     && conda run -n joyai-video-edit python -m pip install --upgrade pip setuptools wheel \
     && conda run -n joyai-video-edit python -m pip install -r deploy/requirements.txt
 
-# Build the official custom FP8 kernels for RTX 5090 (sm_120).
+# Compile one CUDA translation unit at a time to fit hosted-runner memory.
 RUN git clone https://github.com/NVIDIA/cutlass.git deploy/tmp/cutlass \
     && git -C deploy/tmp/cutlass checkout dcf215af \
     && JOYOMNI_OPS_CUDA_ARCHS=120a \
        JOYOMNI_OPS_CUTLASS_DIR=/opt/JoyAI-Video-Edit/deploy/tmp/cutlass \
+       MAX_JOBS=1 CMAKE_BUILD_PARALLEL_LEVEL=1 \
        conda run -n joyai-video-edit python -m pip install --no-build-isolation ./deploy/joyomni_ops
 
 # Build the RTX 5090 INT8 attention backend with the official streaming patch.
@@ -51,7 +52,7 @@ RUN git clone https://github.com/thu-ml/SageAttention.git deploy/tmp/SageAttenti
     && git -C deploy/tmp/SageAttention checkout d1a57a546c3d395b1ffcbeecc66d81db76f3b4b5 \
     && cd deploy/tmp/SageAttention \
     && git apply ../../sageattention-cudagraph-stream.patch \
-    && TORCH_CUDA_ARCH_LIST=12.0 NVCC_APPEND_FLAGS="--threads 8" MAX_JOBS=32 \
+    && TORCH_CUDA_ARCH_LIST=12.0 NVCC_APPEND_FLAGS="--threads 2" MAX_JOBS=1 CMAKE_BUILD_PARALLEL_LEVEL=1 \
        /opt/conda/envs/joyai-video-edit/bin/python setup.py install \
     && cd /opt/JoyAI-Video-Edit
 
