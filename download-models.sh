@@ -7,6 +7,16 @@ set -euo pipefail
 ROOT="${JOYOMNI_CKPT_ROOT:-/models}"
 mkdir -p "$ROOT"
 
+# The required DiT + VAE + MiMo files are large. Refuse to start when the
+# persistent volume is clearly undersized, avoiding a predictable partial fill.
+AVAILABLE_KIB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
+REQUIRED_KIB="$((60 * 1024 * 1024))"
+if [[ -z "$AVAILABLE_KIB" || "$AVAILABLE_KIB" -lt "$REQUIRED_KIB" ]]; then
+  echo "ERROR: at least 60 GiB free is required on the model volume." >&2
+  df -h "$ROOT" >&2
+  exit 2
+fi
+
 python -m pip install --no-cache-dir --upgrade "huggingface_hub[hf_xet]"
 
 hf download jdopensource/JoyAI-Video-Edit \
