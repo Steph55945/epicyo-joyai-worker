@@ -20,7 +20,9 @@ GPU compatibility, or live inference.
 - The image installs the official serving dependencies and builds
   `joyomni_ops` in documented no-FP8 mode.
 - Model weights are **not** included in the image. Mount persistent storage at
-  `/models`.
+  `/models` with at least **60 GiB free** before downloading. The MiMo-VL
+  checkpoint alone is listed at 16.6 GB; the JoyAI DiT is another very large
+  checkpoint. The downloader refuses to begin if less than 60 GiB is free.
 - Required weights: JoyAI 1.1 DiT checkpoint, JoyAI VAE config/weights, and
   MiMo-VL-7B-RL-2508 text/vision checkpoint.
 - Default runtime: 840x480 at 24 FPS, low-VRAM mode, prompt enhancement disabled.
