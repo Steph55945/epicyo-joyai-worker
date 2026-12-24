@@ -1,0 +1,27 @@
+name: Validate JoyAI worker scripts
+
+on:
+  push:
+    branches: [joyai-worker-build]
+    paths:
+      - start.sh
+      - download-models.sh
+      - .github/workflows/validate-worker-scripts.yml
+  pull_request:
+    paths:
+      - start.sh
+      - download-models.sh
+      - .github/workflows/validate-worker-scripts.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shell-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: |
+          bash -n start.sh
+          bash -n download-models.sh
