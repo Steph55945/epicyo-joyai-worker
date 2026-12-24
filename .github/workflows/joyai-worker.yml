@@ -2,7 +2,7 @@ name: Build and publish JoyAI worker
 
 on:
   push:
-    branches: [joyai-worker-build]
+    branches: [joyai-worker-build, joyai-startup-fix]
     paths:
       - Dockerfile
       - start.sh
