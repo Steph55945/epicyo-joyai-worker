@@ -8,7 +8,7 @@ else
   export JOYOMNI_CKPT_ROOT="${JOYOMNI_CKPT_ROOT:-/models}"
 fi
 export JOYOMNI_PE_BACKEND="${JOYOMNI_PE_BACKEND:-none}"
-export JOYOMNI_LOW_VRAM="${JOYOMNI_LOW_VRAM:-1}"
+export JOYOMNI_LOW_VRAM="${JOYOMNI_LOW_VRAM:-0}"
 export JOYOMNI_FP8_IMG=0
 export JOYOMNI_FP8_TXT=0
 export JOYOMNI_FA4_ATTN="${JOYOMNI_FA4_ATTN:-0}"
@@ -29,6 +29,8 @@ for required in "$DIT" "$VAE/config.json" "$VAE/diffusion_pytorch_model.safetens
 done
 if [ ! -d "$TEXT" ]; then echo "ERROR: required MiMo-VL text/vision checkpoint directory is missing: $TEXT" >&2; exit 21; fi
 echo "Starting official JoyAI streaming server."
+echo "Low-VRAM CPU staging: ${JOYOMNI_LOW_VRAM} (disabled by default to avoid exceeding the Pod host-RAM limit during DiT construction)."
+echo "FP8 image/text quantization: ${JOYOMNI_FP8_IMG}/${JOYOMNI_FP8_TXT}"
 echo "Checkpoint root: $JOYOMNI_CKPT_ROOT"
 echo "Resolution/FPS: ${JOYOMNI_WIDTH:-840}x${JOYOMNI_HEIGHT:-480} @ ${JOYOMNI_FPS:-24}"
 exec bash ./run_server.sh
