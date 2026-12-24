@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Download into the container's local disk using the official documented
-# hf download --local-dir flow, then copy complete files to the Global Volume.
+# Download only the required JoyAI DiT + VAE files to local container disk,
+# then copy complete files into the persistent Global Volume.
 ROOT="${JOYOMNI_CKPT_ROOT:-/workspace/models}"
 TMP="/tmp/joyai-model-download"
 DIT_LOCAL="$TMP/JoyAI-Video-Edit"
@@ -12,15 +12,28 @@ mkdir -p "$ROOT" "$DIT_LOCAL" "$MIMO_LOCAL"
 python -m pip install --no-cache-dir --upgrade "huggingface_hub[hf_xet]"
 
 echo "Downloading JoyAI-Video-Edit 1.1 DiT and VAE..."
-hf download jdopensource/JoyAI-Video-Edit \
-  --repo-type model \
-  --local-dir "$DIT_LOCAL" \
-  --include "dit/joyai_video_edit_dit_1101_face++.pth" "vae/*"
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id="jdopensource/JoyAI-Video-Edit",
+    repo_type="model",
+    local_dir="/tmp/joyai-model-download/JoyAI-Video-Edit",
+    allow_patterns=[
+        "dit/joyai_video_edit_dit_1101_face++.pth",
+        "vae/*",
+    ],
+)
+PY
 
 echo "Downloading MiMo-VL-7B-RL-2508..."
-hf download XiaomiMiMo/MiMo-VL-7B-RL-2508 \
-  --repo-type model \
-  --local-dir "$MIMO_LOCAL"
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id="XiaomiMiMo/MiMo-VL-7B-RL-2508",
+    repo_type="model",
+    local_dir="/tmp/joyai-model-download/MiMo-VL-7B-RL-2508",
+)
+PY
 
 echo "Copying completed model files to the Global Volume..."
 mkdir -p "$ROOT/JoyAI-Video-Edit/dit" "$ROOT/JoyAI-Video-Edit/vae" "$ROOT/MiMo-VL-7B-RL-2508"
