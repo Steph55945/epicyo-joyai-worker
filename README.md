@@ -19,10 +19,12 @@ GPU compatibility, or live inference.
 
 - The image installs the official serving dependencies and builds
   `joyomni_ops` in documented no-FP8 mode.
-- Model weights are **not** included in the image. Mount persistent storage at
-  `/models` with at least **60 GiB free** before downloading. The MiMo-VL
-  checkpoint alone is listed at 16.6 GB; the JoyAI DiT is another very large
-  checkpoint. The downloader refuses to begin if less than 60 GiB is free.
+- Model weights are **not** included in the image. The recommended storage is
+  a RunPod Global Volume mounted at `/workspace`; the downloader stages Hugging
+  Face files on the Pod's temporary disk, then copies completed files to the
+  Global Volume. Allow at least 60 GiB of temporary disk for staging. Global
+  Volumes are object-backed, so do not install software or build environments
+  on them.
 - Required weights: JoyAI 1.1 DiT checkpoint, JoyAI VAE config/weights, and
   MiMo-VL-7B-RL-2508 text/vision checkpoint.
 - Default runtime: 840x480 at 24 FPS, low-VRAM mode, prompt enhancement disabled.
@@ -34,11 +36,17 @@ GPU compatibility, or live inference.
 
 ## Download model checkpoints
 
-After attaching the persistent model volume at `/models`, run:
+After attaching the Global Volume (normally mounted at `/workspace` when it is
+attached by itself), run:
 
 ```bash
-bash download-models.sh
+JOYOMNI_CKPT_ROOT=/workspace/models bash download-models.sh
 ```
+
+If RunPod assigns a different mount path, set `JOYOMNI_CKPT_ROOT` to that
+volume's `models` directory. The script uses `/tmp/joyai-hf-cache` for its
+local staging cache; this stays on the Pod's temporary disk, not the Global
+Volume.
 
 The script downloads only the required JoyAI 1.1 DiT + VAE and MiMo-VL files,
 resumes through the Hugging Face download client, and checks that the expected
