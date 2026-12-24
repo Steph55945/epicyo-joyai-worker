@@ -6,6 +6,7 @@ on:
     paths:
       - Dockerfile
       - start.sh
+      - download-models.sh
       - .github/workflows/joyai-worker.yml
   workflow_dispatch:
 
