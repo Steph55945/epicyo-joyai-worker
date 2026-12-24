@@ -2,7 +2,11 @@
 set -euo pipefail
 export JOYOMNI_HOST="${JOYOMNI_HOST:-0.0.0.0}"
 export JOYOMNI_PORT="${JOYOMNI_PORT:-8080}"
-export JOYOMNI_CKPT_ROOT="${JOYOMNI_CKPT_ROOT:-/models}"
+if [[ "${1:-}" == "download" ]]; then
+  export JOYOMNI_CKPT_ROOT="${JOYOMNI_CKPT_ROOT:-/workspace/models}"
+else
+  export JOYOMNI_CKPT_ROOT="${JOYOMNI_CKPT_ROOT:-/models}"
+fi
 export JOYOMNI_PE_BACKEND="${JOYOMNI_PE_BACKEND:-none}"
 export JOYOMNI_LOW_VRAM="${JOYOMNI_LOW_VRAM:-1}"
 export JOYOMNI_FP8_IMG=0
@@ -14,7 +18,6 @@ export JOYOMNI_CONDA_SH=/opt/conda/etc/profile.d/conda.sh
 export PYTHONUNBUFFERED=1
 
 if [[ "${1:-}" == "download" ]]; then
-  export JOYOMNI_CKPT_ROOT="${JOYOMNI_CKPT_ROOT:-/workspace/models}"
   exec bash /usr/local/bin/epicyo-joyai-download-models
 fi
 
