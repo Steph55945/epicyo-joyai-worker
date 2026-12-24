@@ -1,29 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Global Volumes are object-backed: download with normal filesystem semantics
-# to the container's temporary disk, then copy completed files to the volume.
+# Download into the container's local disk using the official documented
+# hf download --local-dir flow, then copy complete files to the Global Volume.
 ROOT="${JOYOMNI_CKPT_ROOT:-/workspace/models}"
-CACHE="${JOYOMNI_HF_CACHE:-/tmp/joyai-hf-cache}"
-mkdir -p "$ROOT" "$CACHE"
+TMP="/tmp/joyai-model-download"
+DIT_LOCAL="$TMP/JoyAI-Video-Edit"
+MIMO_LOCAL="$TMP/MiMo-VL-7B-RL-2508"
+mkdir -p "$ROOT" "$DIT_LOCAL" "$MIMO_LOCAL"
 
 python -m pip install --no-cache-dir --upgrade "huggingface_hub[hf_xet]"
 
-DIT_SNAPSHOT="$(hf download jdopensource/JoyAI-Video-Edit \
+echo "Downloading JoyAI-Video-Edit 1.1 DiT and VAE..."
+hf download jdopensource/JoyAI-Video-Edit \
   --repo-type model \
-  --cache-dir "$CACHE" \
-  --include "dit/joyai_video_edit_dit_1101_face++.pth" "vae/*")"
+  --local-dir "$DIT_LOCAL" \
+  --include "dit/joyai_video_edit_dit_1101_face++.pth" "vae/*"
 
-MIMO_SNAPSHOT="$(hf download XiaomiMiMo/MiMo-VL-7B-RL-2508 \
+echo "Downloading MiMo-VL-7B-RL-2508..."
+hf download XiaomiMiMo/MiMo-VL-7B-RL-2508 \
   --repo-type model \
-  --cache-dir "$CACHE")"
+  --local-dir "$MIMO_LOCAL"
 
-# Copy complete files (not HF cache symlinks) onto the Global Volume.
+echo "Copying completed model files to the Global Volume..."
 mkdir -p "$ROOT/JoyAI-Video-Edit/dit" "$ROOT/JoyAI-Video-Edit/vae" "$ROOT/MiMo-VL-7B-RL-2508"
-cp --reflink=never "$DIT_SNAPSHOT/dit/joyai_video_edit_dit_1101_face++.pth" \
+cp --reflink=never "$DIT_LOCAL/dit/joyai_video_edit_dit_1101_face++.pth" \
   "$ROOT/JoyAI-Video-Edit/dit/joyai_video_edit_dit_1101_face++.pth"
-cp --reflink=never "$DIT_SNAPSHOT/vae/"* "$ROOT/JoyAI-Video-Edit/vae/"
-cp -rL "$MIMO_SNAPSHOT/." "$ROOT/MiMo-VL-7B-RL-2508/"
+cp --reflink=never "$DIT_LOCAL/vae/"* "$ROOT/JoyAI-Video-Edit/vae/"
+cp -rL "$MIMO_LOCAL/." "$ROOT/MiMo-VL-7B-RL-2508/"
 
 required=(
   "$ROOT/JoyAI-Video-Edit/dit/joyai_video_edit_dit_1101_face++.pth"
